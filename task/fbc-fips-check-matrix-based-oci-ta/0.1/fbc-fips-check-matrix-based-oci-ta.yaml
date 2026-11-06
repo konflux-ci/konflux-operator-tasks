@@ -12,8 +12,14 @@ metadata:
 spec:
   description: |-
     FIPS compliance check task for operator bundle images (matrix-based).
-    Processes images from one bucket using fips-operator-check-step-action.
+    Processes one bucket (one OCP version's slice of images) using fips-operator-check-step-action.
     This task is designed to work with fbc-fips-prepare-oci-ta using matrix expansion on BUCKET_INDEX parameter.
+
+    Each bucket ID names both the OCP version and the bucket, so the fan-out covers exactly the
+    buckets that hold work and each branch scans with its own check-payload exception set
+    (check-payload applies them per OCP version via -V=<version>). This matters for binaryless FBC
+    fragments, which target a list of OCP versions; a base-image fragment is the single-version case
+    of the same thing.
 
     For standalone mode (single task), use fbc-fips-check-oci-ta instead.
   params:
@@ -21,7 +27,12 @@ spec:
       description: OCI reference to buckets artifact from fbc-fips-prepare-oci-ta
       type: string
     - name: BUCKET_INDEX
-      description: Which bucket to process (0, 1, 2, ...)
+      description: >-
+        The work item to process, as emitted in fbc-fips-prepare-oci-ta's BUCKET_INDICES result:
+        "<ocp-version>-<bucket-index>", e.g. "4.18-0". This is also the stem of the bucket file to
+        read. "none-0" is the sentinel bucket used when there is nothing to scan or when an error
+        from the prepare task needs reporting. A bare index ("0", "1", ...) is also accepted, for
+        compatibility with an older prepare task that shipped a single shared OCP version.
       type: string
     - name: MAX_PARALLEL
       description: Maximum number of images to process in parallel within this bucket
@@ -46,8 +57,8 @@ spec:
         limits:
           memory: 64Mi
         requests:
-          cpu: 50m
           memory: 64Mi
+          cpu: 50m
       args:
         - use
         - $(params.BUCKETS_ARTIFACT)=/var/workdir/buckets
@@ -58,8 +69,8 @@ spec:
         limits:
           memory: 64Mi
         requests:
-          cpu: 50m
           memory: 64Mi
+          cpu: 50m
       env:
         - name: BUCKET_INDEX
           value: $(params.BUCKET_INDEX)
@@ -67,44 +78,74 @@ spec:
         #!/usr/bin/env bash
         set -euo pipefail
 
+        # BUCKET_INDEX is "<ocp-version>-<bucket-index>" and is also the bucket file's stem.
+        # Matching the version explicitly (rather than splitting on the last dash) keeps a bare
+        # index from an older fbc-fips-prepare-oci-ta from being read as a version: "0" would
+        # otherwise yield -V=0.
+        if [[ "${BUCKET_INDEX}" =~ ^([0-9]+\.[0-9]+)-([0-9]+)$ ]]; then
+          ocp_version="${BASH_REMATCH[1]}"
+          bucket_slot="${BASH_REMATCH[2]}"
+        else
+          # The "none-0" sentinel, or a bare index from an older prepare task. Either way this
+          # branch has no version of its own and must fall back to the shared
+          # target_ocp_version.txt, if the prepare task shipped one.
+          ocp_version=""
+          bucket_slot="${BUCKET_INDEX}"
+        fi
+
         echo "=========================================="
-        echo "Preparing bucket ${BUCKET_INDEX} for FIPS check"
+        echo "Preparing bucket ${BUCKET_INDEX} (OCP ${ocp_version:-<from prepare task>}, bucket ${bucket_slot}) for FIPS check"
         echo "=========================================="
 
         bucket_file="/var/workdir/buckets/bucket-${BUCKET_INDEX}.txt"
 
+        mkdir -p /tekton/home
+
         if [ ! -f "${bucket_file}" ]; then
-          echo "ERROR: Bucket file not found: ${bucket_file}"
+          note="Task $(context.task.name) failed: Bucket file not found in the buckets artifact: bucket-${BUCKET_INDEX}.txt. The matrix was expanded over a bucket ID that fbc-fips-prepare-oci-ta did not produce."
+          echo "ERROR: ${note}"
           echo "Available files:"
           ls -la /var/workdir/buckets/ || true
+          # Report before failing: output-results does not run once this step exits non-zero,
+          # so this is the only chance to leave a TEST_OUTPUT behind.
+          printf '{"result":"ERROR","timestamp":"%s","note":"%s","successes":0,"failures":0,"warnings":0}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${note}" \
+            > "$(results.TEST_OUTPUT.path)"
           exit 1
         fi
 
-        mkdir -p /tekton/home
-
-        # Copy metadata files (including test_output.txt for error propagation)
+        # Copy metadata files (including test_output.txt for error propagation).
+        # target_ocp_version.txt is only shipped by the prepare task in base-image mode, where a
+        # single version applies to every bucket. It is overwritten below when this branch has a
+        # version of its own.
         for file in target_ocp_version.txt related-images-map.txt images_processed.txt test_output.txt; do
           if [ -f "/var/workdir/buckets/${file}" ]; then
             cp "/var/workdir/buckets/${file}" /tekton/home/
           fi
         done
 
-        if [ -f /tekton/home/target_ocp_version.txt ]; then
-          echo "Target OCP version: $(cat /tekton/home/target_ocp_version.txt)"
-        fi
-
         # Read images from bucket file
         readarray -t bucket_images < "${bucket_file}"
         num_images=${#bucket_images[@]}
 
-        echo "Bucket ${BUCKET_INDEX} contains ${num_images} images"
+        echo "Bucket ${BUCKET_INDEX} contains ${num_images} image(s)"
 
         # Only write unique_related_images.txt if there are images to process
         if [ "${num_images}" -gt 0 ]; then
           printf '%s ' "${bucket_images[@]}" > /tekton/home/unique_related_images.txt
+          if [ -n "${ocp_version}" ]; then
+            echo "${ocp_version}" > /tekton/home/target_ocp_version.txt
+          fi
+          if [ -f /tekton/home/target_ocp_version.txt ]; then
+            echo "Target OCP version: $(cat /tekton/home/target_ocp_version.txt)"
+          fi
           echo "Ready to process ${num_images} images"
         else
-          echo "No images in this bucket"
+          # The "none-0" sentinel bucket, or an empty bucket. Drop any inherited
+          # target_ocp_version.txt as well, so the step action no-ops rather than invoking
+          # check-payload with no images.
+          rm -f /tekton/home/target_ocp_version.txt
+          echo "No images to scan in this bucket"
         fi
 
     - name: fips-operator-check-step-action
@@ -115,8 +156,8 @@ spec:
         limits:
           memory: 2Gi
         requests:
-          cpu: 600m
           memory: 2Gi
+          cpu: 600m
       ref:
         params:
           - name: url
@@ -133,8 +174,8 @@ spec:
         limits:
           memory: 64Mi
         requests:
-          cpu: 50m
           memory: 64Mi
+          cpu: 50m
       env:
         - name: BUCKET_INDEX
           value: $(params.BUCKET_INDEX)
@@ -166,6 +207,10 @@ spec:
         if [ -n "${STEP_ACTION_OUTPUT}" ] && [[ "${STEP_ACTION_OUTPUT}" != *"\$(steps."* ]]; then
           echo "${STEP_ACTION_OUTPUT}" | tee "$(results.TEST_OUTPUT.path)"
         else
-          # Stepaction didn't produce output (no images to check) - skip without output
+          # The sentinel bucket with nothing to report - write a SKIPPED result so Tekton does
+          # not fail the TaskRun for a missing required result.
           echo "No images to check in this bucket, skipping"
+          printf '{"result":"SKIPPED","timestamp":"%s","note":"No images in bucket %s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${BUCKET_INDEX}" \
+            > "$(results.TEST_OUTPUT.path)"
         fi
