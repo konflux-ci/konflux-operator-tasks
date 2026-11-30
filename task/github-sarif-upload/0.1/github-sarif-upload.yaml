@@ -38,12 +38,11 @@ spec:
       - mountPath: /var/workdir
         name: workdir
     computeResources:
-      limits:
-        cpu: "0.5"
-        memory: 1Gi
       requests:
-        cpu: "0.5"
-        memory: 1Gi
+        memory: 64Mi
+        cpu: 50m
+      limits:
+        memory: 64Mi
     env:
       - name: GITHUB_TOKEN
         valueFrom:
