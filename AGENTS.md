@@ -2,7 +2,7 @@
 
 ## Repository
 
-Tekton task and pipeline catalog for Konflux CI. Tasks live under `task/<name>/<version>/`. Pipelines live under `pipelines/<name>/`.
+Tekton task, pipeline, and stepaction catalog for Konflux CI. Tasks live under `task/<name>/<version>/`. Pipelines live under `pipelines/<name>/`. Stepactions live under `stepactions/<name>/<version>/`.
 
 ## Issue tracking
 
@@ -12,7 +12,7 @@ PRs created by the fullsend pipeline use GitHub issue references instead (e.g., 
 
 ## Testing
 
-Every change to a task **must** include or update tests. Two testing layers exist:
+Every change to a **task** **must** include or update tests. Two testing layers exist:
 
 ### ShellSpec (unit tests)
 
@@ -57,6 +57,23 @@ pipelines/<name>/
 ```
 
 Pipelines live under `pipelines/` **without version subdirectories** — unlike tasks, which use `task/<name>/<version>/` (e.g., `fbc-builder` lives at `pipelines/fbc-builder/`).
+
+## Stepaction structure
+
+```
+stepactions/<name>/
+├── CHANGELOG.md
+└── <version>/
+    ├── <name>.yaml          # Tekton StepAction definition
+    └── README.md
+```
+
+Stepactions are reusable step definitions referenced by tasks via `ref.name` with a pinned `revision` SHA. Unlike tasks, stepactions currently have **no test infrastructure** in this repo (no `spec/` or `tests/` directories). The embedded scripts are tested indirectly:
+
+- Utility functions called from stepaction scripts (e.g., `make_fips_per_image_result`, `write_fips_report`) are tested in their source repositories (e.g., `konflux-test` via BATS unit tests)
+- End-to-end behavior is validated through the tasks that reference the stepaction
+
+When reviewing or modifying stepactions, do not flag the absence of `spec/` or `tests/` directories as a gap — this reflects the current infrastructure, not an oversight.
 
 ## PipelineRun file naming conventions
 
