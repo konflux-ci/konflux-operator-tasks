@@ -39,10 +39,10 @@ spec:
         name: workdir
     computeResources:
       requests:
-        memory: 64Mi
-        cpu: 50m
+        memory: 1Gi
+        cpu: "0.5"
       limits:
-        memory: 64Mi
+        memory: 1Gi
     env:
       - name: GITHUB_TOKEN
         valueFrom:
