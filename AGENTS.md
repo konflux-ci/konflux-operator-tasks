@@ -12,7 +12,7 @@ PRs created by the fullsend pipeline use GitHub issue references instead (e.g., 
 
 ## Testing
 
-Every change to a **task** **must** include or update tests. Two testing layers exist:
+Every change to a task **must** include or update tests. Two testing layers exist:
 
 ### ShellSpec (unit tests)
 
@@ -68,7 +68,7 @@ stepactions/<name>/
     └── README.md
 ```
 
-Stepactions are reusable step definitions referenced by tasks via `ref.name` with a pinned `revision` SHA. Unlike tasks, stepactions currently have **no test infrastructure** in this repo (no `spec/` or `tests/` directories). The embedded scripts are tested indirectly:
+Stepactions are reusable step definitions referenced by tasks via a Tekton git resolver (`ref.resolver: git`) with a pinned `revision` SHA and `pathInRepo`. Unlike tasks, stepactions currently have **no test infrastructure** in this repo (no `spec/` or `tests/` directories). The embedded scripts are tested indirectly:
 
 - Utility functions called from stepaction scripts (e.g., `make_fips_per_image_result`, `write_fips_report`) are tested in their source repositories (e.g., `konflux-test` via BATS unit tests)
 - End-to-end behavior is validated through the tasks that reference the stepaction

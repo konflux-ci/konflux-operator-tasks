@@ -36,6 +36,10 @@ Each version should be **clearly labeled** to avoid breaking existing pipelines.
 
 The `pipelines` directory contains [Tekton pipelines](https://tekton.dev/docs/pipelines/pipelines/) that orchestrate multiple tasks into end-to-end workflows for operator builds. Unlike tasks, pipelines are not versioned — each pipeline lives directly under `pipelines/<name>/`.
 
+### Stepactions
+
+The `stepactions` directory contains reusable [Tekton StepAction](https://tekton.dev/docs/pipelines/stepactions/) definitions that are referenced by tasks via a Tekton git resolver. Each stepaction is versioned under `stepactions/<name>/<version>/`.
+
 ### Policies
 
 The `policies` directory contains the [Conforma](https://conforma.dev/docs/user-guide/index.html) policies that need to be applied when building bundle images of individual tasks.
