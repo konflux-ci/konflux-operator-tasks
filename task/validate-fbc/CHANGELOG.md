@@ -22,6 +22,10 @@
   (12 + 1 on success).
 - The `extract-and-validate` step now persists `check-num` and `ocp-version` to
   `/shared/` so the mediaType step can consume them.
+- Bumped the `operator-foundry` image digest to
+  `sha256:7316ab8300befbd6ab2e5d2a1306cd3e685ef66cc94d3120850aebb6ef39ffdc`
+  (longest-prefix ImageDigestMirrorSet matching for related-image pulls;
+  CLOUDDST-33354).
 
 ## 0.3
 
