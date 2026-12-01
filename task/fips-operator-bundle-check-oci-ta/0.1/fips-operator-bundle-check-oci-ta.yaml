@@ -183,7 +183,7 @@ spec:
           - name: url
             value: https://github.com/konflux-ci/konflux-operator-tasks
           - name: revision
-            value: 1bbd699c0907b1f3ee164372f53f0e7a9c3e8ae6
+            value: d17ff46252d16e49b4bfbf9dfe5545f44241033d
           - name: pathInRepo
             value: stepactions/fips-operator-check-step-action/0.1/fips-operator-check-step-action.yaml
         resolver: git
@@ -205,3 +205,48 @@ spec:
         requests:
           cpu: 50m
           memory: 64Mi
+    - name: push-fips-report
+      image: quay.io/konflux-ci/oras:latest@sha256:1cc659b4d30536ec98300ac551739ef36dee345a7dcfe06129fd78abdc3688ac
+      env:
+        - name: IMAGE_URL
+          value: $(params.image-url)
+        - name: IMAGE_DIGEST
+          value: $(params.image-digest)
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+
+        FIPS_REPORT="/tekton/home/fips-report.json"
+        MEDIA_TYPE="application/vnd.redhat.fips-report+json"
+
+        if [ ! -f "${FIPS_REPORT}" ]; then
+          echo "No FIPS report found, task was skipped."
+          exit 0
+        fi
+
+        image_ref="${IMAGE_URL}@${IMAGE_DIGEST}"
+        echo "Attaching FIPS report to ${image_ref}"
+
+        select-oci-auth "${IMAGE_URL}" >"${HOME}/auth.json" || {
+          echo "Warning: Failed to obtain registry credentials for ${IMAGE_URL}. Skipping FIPS report upload."
+          exit 0
+        }
+
+        cd "${FIPS_REPORT%/*}"
+        if ! retry oras attach \
+          --no-tty \
+          --registry-config "${HOME}/auth.json" \
+          --artifact-type "${MEDIA_TYPE}" \
+          "${image_ref}" \
+          "${FIPS_REPORT##*/}:${MEDIA_TYPE}"; then
+          echo "Warning: Failed to attach FIPS report to ${image_ref}. The scan result is unaffected."
+          exit 0
+        fi
+
+        echo "FIPS report successfully attached to ${image_ref}"
+      computeResources:
+        limits:
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          memory: 128Mi

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Added `push-fips-report` step to attach `fips-report.json` as an OCI referrer to the FBC fragment image after the FIPS scan completes (CLOUDDST-33284).
+
 ### Fixed
 
 - Bumped the `konflux-test` image to `v1.5.11` using the `latest` digest.
@@ -14,6 +18,7 @@
 - Updated the `fips-operator-check-step-action` revision parameter to use `check-payload` release `0.3.15`.
 - Replace the ad-hoc 4-line minor-version arithmetic with a call to the shared `get_prev_ocp_version()` helper now available in `utils.sh` (`konflux-test:v1.5.0`). The helper correctly handles the v5.0 → v4.22 cross-major boundary.
 - Updated the `fips-operator-check-step-action` revision parameter to use `check-payload` release `0.3.14`.
+- Updated the `fips-operator-check-step-action` revision to `d17ff46` (CLOUDDST-33283, adds per-image FIPS report).
 
 ## 0.1
 
