@@ -63,6 +63,79 @@ extract_script() {
 fips_check_script="$(extract_script get-unique-related-images)"
 cleanup+=("${fips_check_script}")
 
+push_report_script="$(extract_script push-fips-report)"
+cleanup+=("${push_report_script}")
+
+cat > "${fake_bin}/select-oci-auth" << 'EOF'
+#!/bin/bash
+if [ "${MOCK_SELECT_OCI_AUTH_FAIL:-}" = "true" ]; then
+  exit 1
+fi
+exit 0
+EOF
+chmod +x "${fake_bin}/select-oci-auth"
+
+cat > "${fake_bin}/retry" << 'EOF'
+#!/bin/bash
+"$@"
+EOF
+chmod +x "${fake_bin}/retry"
+
+cat > "${fake_bin}/oras" << 'EOF'
+#!/bin/bash
+if [ "${MOCK_ORAS_FAIL:-}" = "true" ]; then
+  exit 1
+fi
+exit 0
+EOF
+chmod +x "${fake_bin}/oras"
+
+setup_push_test() {
+  rm -f "${tekton_home}/fips-report.json" "${tekton_home}/auth.json"
+  export MOCK_SELECT_OCI_AUTH_FAIL=false
+  export MOCK_ORAS_FAIL=false
+}
+
+Describe "step push-fips-report"
+  export IMAGE_URL=registry.io/test-operator/fbc-fragment:tag
+  export IMAGE_DIGEST=sha256:abc123
+  export HOME="${tekton_home}"
+
+  BeforeEach setup_push_test
+
+  It "skips when no FIPS report exists"
+    When call "${push_report_script}"
+    The output should include "No FIPS report found, task was skipped."
+    The status should be success
+  End
+
+  It "skips with warning when registry credentials cannot be obtained"
+    echo '{}' > "${tekton_home}/fips-report.json"
+    export MOCK_SELECT_OCI_AUTH_FAIL=true
+    When call "${push_report_script}"
+    The output should include "Warning: Failed to obtain registry credentials"
+    The output should include "Skipping FIPS report upload"
+    The status should be success
+  End
+
+  It "skips with warning when oras attach fails"
+    echo '{}' > "${tekton_home}/fips-report.json"
+    export MOCK_ORAS_FAIL=true
+    When call "${push_report_script}"
+    The output should include "Warning: Failed to attach FIPS report"
+    The output should include "The scan result is unaffected"
+    The status should be success
+  End
+
+  It "attaches FIPS report successfully"
+    echo '{}' > "${tekton_home}/fips-report.json"
+    When call "${push_report_script}"
+    The output should include "Attaching FIPS report to registry.io/test-operator/fbc-fragment:tag@sha256:abc123"
+    The output should include "FIPS report successfully attached"
+    The status should be success
+  End
+End
+
 # Build a minimal OPM bundle JSON fixture for testing FIPS exemption logic.
 # The subscription value is a JSON-encoded array string (double-encoded in output)
 # matching the real annotation format that the task's jq queries expect.

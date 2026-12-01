@@ -20,6 +20,10 @@ In order to resolve them, this task expects an ImageDigestMirrorSet file at the 
 |TEST_OUTPUT|Tekton task test output.|
 
 
+## Outputs
+
+`/tekton/home/fips-report.json` — A structured FIPS scan report written at the end of the scan. Contains a UTC timestamp, summary counters, and a per-image array with the result and findings for each scanned image. See the [fips-operator-check-step-action README](../../../stepactions/fips-operator-check-step-action/0.1/README.md) for the full JSON schema. The report is also attached to the FBC fragment image as an OCI referrer.
+
 ## Additional info
 ### Parallel Processing
 The MAX_PARALLEL parameter controls how many related images are scanned concurrently. The default value is "8", but this can be adjusted based on your resource availability and performance requirements. Increasing this value can speed up the scan for FBC fragments with many related images, but may require more memory and CPU resources.

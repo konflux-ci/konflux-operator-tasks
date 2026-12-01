@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Added `push-fips-report` step to attach `fips-report.json` as an OCI referrer to the operator bundle image after the FIPS scan completes (CLOUDDST-33284).
+
 ### Fixed
 
 - Bumped the `konflux-test` image to `v1.5.13` using the `latest` digest.
