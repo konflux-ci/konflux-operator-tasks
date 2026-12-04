@@ -57,7 +57,7 @@ spec:
         name: workdir
   steps:
     - name: use-trusted-artifact
-      image: quay.io/konflux-ci/build-trusted-artifacts:latest@sha256:a246cf2267fe6fa68ae8885c6ca4141923edca3ccf9b56838d1ebe369d31b46d
+      image: quay.io/konflux-ci/build-trusted-artifacts:latest@sha256:96f3a46c3c7e95bd9fec4bdefaf1199f4e548a4917736453b13dfbfe0252fc24
       computeResources:
         requests:
           memory: 3Gi
@@ -502,7 +502,7 @@ spec:
           memory: 192Mi
 
     - name: create-buckets-artifact
-      image: quay.io/konflux-ci/build-trusted-artifacts:latest@sha256:a246cf2267fe6fa68ae8885c6ca4141923edca3ccf9b56838d1ebe369d31b46d
+      image: quay.io/konflux-ci/build-trusted-artifacts:latest@sha256:96f3a46c3c7e95bd9fec4bdefaf1199f4e548a4917736453b13dfbfe0252fc24
       computeResources:
         requests:
           memory: 64Mi
