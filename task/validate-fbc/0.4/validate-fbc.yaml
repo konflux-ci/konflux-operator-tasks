@@ -596,7 +596,7 @@ spec:
         requests:
           cpu: 100m
           memory: 1Gi
-      image: quay.io/konflux-ci/operator-foundry:0.1@sha256:7316ab8300befbd6ab2e5d2a1306cd3e685ef66cc94d3120850aebb6ef39ffdc
+      image: quay.io/konflux-ci/operator-foundry:0.1@sha256:25474b8ab5cfe5d204813974ea6794407a8da4fa82ebdc0988725ba827a2a1fd
       # Non-root: earlier steps use HOME=/tmp as root and leave root-owned
       # /tmp/.docker. A step-local HOME lets Tekton cred-init copy SA pull
       # secrets into a writable path without runAsUser: 0.
