@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- Records an `ERROR` when architecture discovery fails or a scan worker exits unsuccessfully or without a per-image result, and checks every background worker before aggregating results
 - Reordered grep checks to test `---- Successful run with warnings` before `---- Successful run`, making the WARNING branch reachable (previously the SUCCESS substring match shadowed it)
 - Bumped `konflux-test` image to `v1.5.12`
 
