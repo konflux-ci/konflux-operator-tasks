@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Added `push-fips-report` step to attach `fips-report.json` as an OCI referrer to the operator bundle image after the FIPS scan completes (CLOUDDST-33284).
+
 ### Changed
 
 - Set `use-trusted-artifact` step `computeResources` to 3Gi memory (req=lim) and 50m CPU request (no `limits.cpu`), from the TA generator default (KONFLUX-14671).
@@ -17,6 +21,7 @@
 - Updated the `fips-operator-check-step-action` revision parameter to use `check-payload` release `0.3.17`.
 - Updated the `fips-operator-check-step-action` revision parameter to use `check-payload` release `0.3.15`.
 - Updated the `fips-operator-check-step-action` revision parameter to use `check-payload` release `0.3.14`.
+- Updated the `fips-operator-check-step-action` revision to `d17ff46` (CLOUDDST-33283, adds per-image FIPS report).
 
 ## 0.1
 
