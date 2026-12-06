@@ -1,6 +1,6 @@
 {
   "template": "https://github.com/konflux-ci/task-repo-shared-ci",
-  "commit": "396c65960956e839ba9af775d9c83e75a4a769ce",
+  "commit": "028203887f9c7fa3c037aea92e03958e9a939738",
   "checkout": null,
   "context": {
     "cookiecutter": {
@@ -9,7 +9,7 @@
         "*"
       ],
       "_template": "https://github.com/konflux-ci/task-repo-shared-ci",
-      "_commit": "396c65960956e839ba9af775d9c83e75a4a769ce"
+      "_commit": "028203887f9c7fa3c037aea92e03958e9a939738"
     }
   },
   "directory": null
