@@ -8,6 +8,8 @@
 
 ### Fixed
 
+- Bumped the `konflux-test` image to `v1.5.13` using the `latest` digest.
+- Updated the `fips-operator-check-step-action` revision to `f2ef54f` (`origin/main`).
 - Bumped the `konflux-test` image to `v1.5.11` using the `latest` digest.
 - Updated the `fips-operator-check-step-action` revision to `1bbd699` (`origin/main`).
 - Bumped the `konflux-test` image to `v1.5.9`.

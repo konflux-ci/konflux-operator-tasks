@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- Bumped the `konflux-test` image to `v1.5.13` using the `latest` digest.
 - Bumped the `konflux-test` image to `v1.5.11` using the `latest` digest.
 - Bumped the `konflux-test` image to `v1.5.9`.
 - Bumped the `konflux-test` image to `v1.5.7`.
