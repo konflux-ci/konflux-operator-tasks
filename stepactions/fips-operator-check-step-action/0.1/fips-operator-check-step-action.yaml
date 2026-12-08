@@ -145,7 +145,13 @@ spec:
         echo "Successfully sanitized image reference: ${sanitized_related_image}. Using sanitized image reference for extraction"
 
         # Fetch the first available architecture so that the skopeo copy does not fail if the default arch is not available
-        first_arch=$(get_first_arch "${sanitized_related_image}")
+        if ! first_arch=$(get_first_arch "${sanitized_related_image}") || [[ -z "${first_arch}" ]]; then
+          echo "Error: Unable to determine an architecture for ${original_image}"
+          echo "1" >> "${counter_dir}/error"
+          make_fips_per_image_result "${counter_dir}/fragment-${image_num}.json" "${original_image}" "ERROR" "" \
+            "Could not determine an architecture for ${original_image}" || true
+          return 0
+        fi
         echo "Detected architecture for ${sanitized_related_image}: ${first_arch}"
 
         # Create destination directory for extraction
@@ -268,19 +274,64 @@ spec:
       # Process images in parallel with MAX_PARALLEL limit
       echo "Processing ${#related_images[@]} images with MAX_PARALLEL=${MAX_PARALLEL}"
       declare -i count=0
+      worker_pids=()
+      worker_image_nums=()
+      worker_images=()
+
+      wait_for_workers() {
+        local i worker_status image_num image fragment_path error_message
+        if [[ "${#worker_pids[@]}" -eq 0 ]]; then
+          return 0
+        fi
+
+        for i in "${!worker_pids[@]}"; do
+          worker_status=0
+          if wait "${worker_pids[$i]}"; then
+            :
+          else
+            worker_status=$?
+          fi
+
+          image_num="${worker_image_nums[$i]}"
+          image="${worker_images[$i]}"
+          fragment_path="${counter_dir}/fragment-${image_num}.json"
+          if [[ "${worker_status}" -eq 0 && -s "${fragment_path}" ]]; then
+            continue
+          elif [[ "${worker_status}" -ne 0 ]]; then
+            error_message="Scan worker exited with status ${worker_status}"
+          else
+            error_message="Scan worker exited without writing a result"
+          fi
+
+          echo "Error: ${error_message} for ${image}"
+          echo "1" >> "${counter_dir}/error"
+          make_fips_per_image_result "${counter_dir}/fragment-${image_num}.json" "${image}" "ERROR" "" \
+            "${error_message}" || true
+        done
+        worker_pids=()
+        worker_image_nums=()
+        worker_images=()
+      }
+
       for related_image in "${related_images[@]}"; do
         count+=1
         image_num=$(printf '%04d' "$count")
-        # Wait if we've reached the parallel limit
-        while [ "$(jobs -r | wc -l)" -ge "${MAX_PARALLEL}" ]; do
-          wait -n
-        done
         # Launch background job to process image
         process_image "$related_image" "$image_num" "${#related_images[@]}" "$check_payload_version" "$image_mirror_map" &
+        worker_pids+=("$!")
+        worker_image_nums+=("${image_num}")
+        worker_images+=("${related_image}")
+
+        # Wait for this batch before launching more workers. Waiting on each PID
+        # preserves its exit status so an unexpected worker exit cannot look like
+        # a successful scan.
+        if [[ "${#worker_pids[@]}" -ge "${MAX_PARALLEL}" ]]; then
+          wait_for_workers
+        fi
       done
 
       # Wait for all background jobs to complete
-      wait
+      wait_for_workers
 
       # Aggregate results from counter files
       success_counter=0
