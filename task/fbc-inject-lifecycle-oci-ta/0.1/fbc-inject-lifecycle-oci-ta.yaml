@@ -192,7 +192,7 @@ spec:
           echo "[INFO] Packages to inject lifecycle for: $(cat /shared/packages.txt)"
         fi
     - name: generate-lifecycle
-      image: quay.io/konflux-ci/fbc-update-planner:0.1.0@sha256:756516302435356d73911a79e2de2ef20a8adf4296009c5aa2b521563e1610dd
+      image: quay.io/konflux-ci/fbc-update-planner:0.1.1@sha256:1b56e5ce69acd5f04ef0c83e97733c366752966e2e355176cde9f515aa9f609f
       computeResources:
         requests:
           memory: 256Mi
