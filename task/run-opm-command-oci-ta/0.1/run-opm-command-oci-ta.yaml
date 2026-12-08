@@ -85,7 +85,7 @@ spec:
         - use
         - $(params.SOURCE_ARTIFACT)=/var/workdir/source
     - name: run-opm-with-user-args
-      image: quay.io/konflux-ci/operator-sdk-builder:latest@sha256:2737ff035f3a6d94e189cd31e7653998525c52f4d4db994ba1874a3a74bb4912
+      image: quay.io/konflux-ci/operator-sdk-builder:latest@sha256:f9feee2e9afc234cf712ccbb5b5d7fce84475d516b681af9cb27779841b5a0d0
       computeResources:
         requests:
           memory: 896Mi
