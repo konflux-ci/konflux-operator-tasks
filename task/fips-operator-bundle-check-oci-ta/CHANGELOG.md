@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Added `push-fips-report` step to attach `fips-report.json` as an OCI referrer to the operator bundle image after the FIPS scan completes (CLOUDDST-33284).
+
 ### Changed
 
 - Set `use-trusted-artifact` step `computeResources` to 3Gi memory (req=lim) and 50m CPU request (no `limits.cpu`), from the TA generator default (KONFLUX-14671).
