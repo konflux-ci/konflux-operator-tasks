@@ -62,7 +62,7 @@ spec:
           cpu: 50m
           memory: 3Gi
     - name: get-unique-related-images
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       volumeMounts:
         - mountPath: /tmp
           name: tmp
@@ -144,6 +144,15 @@ spec:
         echo "Unique related images: ${unique_related_images[*]}"
         echo "${unique_related_images[*]}" >/tekton/home/unique_related_images.txt
 
+        bundle_name=$(echo "${image_and_digest_render_out}" | jq -r 'select(.schema == "olm.bundle") | .name' | head -1)
+        echo "Bundle name: ${bundle_name}"
+        images_json=$(printf '%s\n' "${unique_related_images[@]}" | jq -R . | jq -s .)
+        echo "{}" | jq \
+          --arg b "${bundle_name}" \
+          --argjson imgs "${images_json}" \
+          '. + {($b): $imgs}' >"/tekton/home/bundle_image_map.json"
+        echo "Bundle image map written to /tekton/home/bundle_image_map.json"
+
         # If the image is an Image Index, also add the Image Index digest to the list.
         if [[ "${digests_processed[*]}" != *"$IMAGE_DIGEST"* ]]; then
           digests_processed+=("\"$IMAGE_DIGEST\"")
@@ -183,12 +192,12 @@ spec:
           - name: url
             value: https://github.com/konflux-ci/konflux-operator-tasks
           - name: revision
-            value: f2ef54f13a9675320bbbd4308d97b66e168fd67e
+            value: c42cbaa020cec4e4b07975772bc4191b71e5ce4c
           - name: pathInRepo
             value: stepactions/fips-operator-check-step-action/0.1/fips-operator-check-step-action.yaml
         resolver: git
     - name: parse-images-processed-result
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       script: |
         #!/usr/bin/env bash
         set -euo pipefail

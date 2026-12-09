@@ -5,9 +5,12 @@
 ### Added
 
 - Added `push-fips-report` step to attach `fips-report.json` as an OCI referrer to the FBC fragment image after the FIPS scan completes (CLOUDDST-33284).
+- Writes `bundle_image_map.json` mapping each unreleased bundle name to its related image pullspecs, enabling bundle-scoped FIPS report output (CLOUDDST-33370).
 
 ### Fixed
 
+- Bumped the `konflux-test` image to `v1.5.14` using the `latest` digest.
+- Updated the `fips-operator-check-step-action` revision to `c42cbaa` (`origin/main`).
 - Bumped the `konflux-test` image to `v1.5.13` using the `latest` digest.
 - Updated the `fips-operator-check-step-action` revision to `f2ef54f` (`origin/main`).
 - Bumped the `konflux-test` image to `v1.5.11` using the `latest` digest.
