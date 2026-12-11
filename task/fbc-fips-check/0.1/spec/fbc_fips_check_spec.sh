@@ -47,11 +47,13 @@ chmod +x "${fake_bin}/opm"
 export PATH="${fake_bin}:${PATH}"
 
 extract_script() {
+  local step_name="$1"
+  local mock="${2:-${mock_utils}}"
   local script
   script="$(mktemp --tmpdir script_XXXXXXXXXX.sh)"
-  yq -r ".spec.steps[] | select(.name == \"$1\").script" "${task_path}" > "${script}"
+  yq -r ".spec.steps[] | select(.name == \"${step_name}\").script" "${task_path}" > "${script}"
 
-  sed -i "s|. /utils.sh|source ${mock_utils}|g" "${script}"
+  sed -i "s|\. /utils\.sh|source ${mock}|g" "${script}"
   sed -i 's|$(results.TEST_OUTPUT.path)|'"${results_dir}"'/TEST_OUTPUT|g' "${script}"
   sed -i 's|$(context.task.name)|fbc-fips-check|g' "${script}"
   sed -i "s|/tekton/home/|${tekton_home}/|g" "${script}"
@@ -62,6 +64,16 @@ extract_script() {
 
 fips_check_script="$(extract_script get-unique-related-images)"
 cleanup+=("${fips_check_script}")
+
+mock_utils_multiarch=$(mktemp --tmpdir mock_utils_multiarch_XXXXXXXXXX.sh) && cleanup+=("${mock_utils_multiarch}")
+cat > "${mock_utils_multiarch}" << MOCK_UTILS_EOF
+# shellcheck source=/dev/null
+source "${mock_utils}"
+get_image_manifests() { echo '{"amd64": "sha256:abc123", "arm64": "sha256:def456"}'; }
+MOCK_UTILS_EOF
+
+fips_check_script_multiarch="$(extract_script get-unique-related-images "${mock_utils_multiarch}")"
+cleanup+=("${fips_check_script_multiarch}")
 
 push_report_script="$(extract_script push-fips-report)"
 cleanup+=("${push_report_script}")
@@ -143,9 +155,10 @@ write_bundle_json() {
     local subscription="$1"
     local fips_compliant="${2:-}"
     local created_at="${3:-}"
+    local bundle_name="${4:-test-operator.v1.0.0}"
 
-    local args=(jq -n --arg sub "${subscription}")
-    local template='{properties: [{type: "olm.csv.metadata", value: {annotations: {"operators.openshift.io/valid-subscription": $sub'
+    local args=(jq -n --arg sub "${subscription}" --arg name "${bundle_name}")
+    local template='{schema: "olm.bundle", name: $name, properties: [{type: "olm.csv.metadata", value: {annotations: {"operators.openshift.io/valid-subscription": $sub'
 
     if [ -n "${fips_compliant}" ]; then
         args+=(--arg fips "${fips_compliant}")
@@ -161,7 +174,7 @@ write_bundle_json() {
 }
 
 setup_test() {
-    rm -f "${tekton_home}"/*.txt "${results_dir}"/*
+    rm -f "${tekton_home}"/*.txt "${tekton_home}/bundle_image_map.json" "${results_dir}"/*
 }
 
 Describe "FIPS exemption logic for FBC bundles"
@@ -205,6 +218,51 @@ Describe "FIPS exemption logic for FBC bundles"
         The output should include "not present in operators.openshift.io/valid-subscription"
         The output should include "Skipping the FIPS static check"
         The output should include "No related images found"
+        The status should be success
+    End
+End
+
+Describe "bundle image map generation"
+    export IMAGE_URL=registry.io/test-operator/fbc-fragment:tag
+    export IMAGE_DIGEST=sha256:abc123
+    export SOURCE_CODE_DIR="${workspace_dir}"
+    export IMAGE_MIRROR_SET_PATH=".tekton/images-mirror-set.yaml"
+
+    BeforeEach setup_test
+
+    It "writes bundle_image_map.json with bundle name as key and related images as value"
+        write_bundle_json '["OpenShift Kubernetes Engine"]' '' '2025-06-15T00:00:00Z'
+        When call "${fips_check_script}"
+        The output should include "Bundle name: test-operator.v1.0.0"
+        The output should include "Bundle image map written to"
+        The file "${tekton_home}/bundle_image_map.json" should be exist
+        The status should be success
+    End
+End
+
+Describe "bundle image map deduplication for multi-arch FBC"
+    export IMAGE_URL=registry.io/test-operator/fbc-fragment:tag
+    export IMAGE_DIGEST=sha256:abc123
+    export SOURCE_CODE_DIR="${workspace_dir}"
+    export IMAGE_MIRROR_SET_PATH=".tekton/images-mirror-set.yaml"
+
+    BeforeEach setup_test
+
+    It "does not duplicate images in bundle_image_map when FBC fragment has multiple architectures"
+        write_bundle_json '["OpenShift Kubernetes Engine"]' '' '2025-06-15T00:00:00Z'
+        When call "${fips_check_script_multiarch}"
+        The output should include "Bundle name: test-operator.v1.0.0"
+        The output should include "Bundle image map written to"
+        The file "${tekton_home}/bundle_image_map.json" should be exist
+        The output should include "Unique related images: registry.redhat.io/test-operator/operand:v1.0.0"
+        The status should be success
+    End
+
+    It "records exactly one image per bundle in bundle_image_map.json (no arch duplicates)"
+        write_bundle_json '["OpenShift Kubernetes Engine"]' '' '2025-06-15T00:00:00Z'
+        "${fips_check_script_multiarch}" > /dev/null 2>&1
+        When run jq -r '."test-operator.v1.0.0" | length' "${tekton_home}/bundle_image_map.json"
+        The output should equal "1"
         The status should be success
     End
 End
