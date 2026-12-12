@@ -69,7 +69,7 @@ spec:
         - $(params.SOURCE_ARTIFACT)=/var/workdir/source
 
     - name: get-unique-related-images
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       env:
         - name: HOME
           value: /tmp
@@ -306,7 +306,7 @@ spec:
           name: tmp
 
     - name: split-into-buckets
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       env:
         - name: NUM_BUCKETS
           value: $(params.NUM_BUCKETS)
