@@ -486,7 +486,7 @@ Afterwards, any time the updater workflow brings in a new workflow file, it will
 run the script to automatically update `renovate.json`.
 
 This ensures your Shared CI workflows follow the GitHub Actions versions defined
-in the upstream reposistory and avoids unnecessary merge conflicts.
+in the upstream repository and avoids unnecessary merge conflicts.
 
 ### Task Validation and Integration Tests
 
@@ -544,7 +544,7 @@ The script receives two arguments:
 <details>
 <summary><b>Click to see an example <code>pre-apply-task-hook.sh</code></b></summary>
 
-This script removes comupteResources and creates a dummy docker config secret that a task might need for registry authentication.
+This script removes computeResources and creates a dummy docker config secret that a task might need for registry authentication.
 
 ```bash
 #!/bin/bash
