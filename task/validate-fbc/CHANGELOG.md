@@ -26,6 +26,10 @@
   `sha256:7316ab8300befbd6ab2e5d2a1306cd3e685ef66cc94d3120850aebb6ef39ffdc`
   (longest-prefix ImageDigestMirrorSet matching for related-image pulls;
   CLOUDDST-33354).
+- Bumped the `operator-foundry` image digest to
+  `sha256:e5d85c5650bf2c9a016340752bbb3bda87949a59a18b98aa66edf0a268e67597`
+  (related-image mediaType manifests fetched via containers/image with
+  registry auth; CLOUDDST-33358).
 
 ## 0.3
 
