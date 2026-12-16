@@ -20,7 +20,7 @@ Ensures file-based catalog (FBC) components do not remove versions of operators 
 ## Additional info
 
 ### What this check does:
-- Resolves target OCP version(s) from the FBC fragment (a single version for single-OCP fragments, or multiple versions when the fragment declares them via the `com.redhat.fbc.openshift.version` label).
+- Resolves target OCP version(s) from the FBC fragment (a single version for single-OCP fragments, or multiple versions when the fragment declares them via the `dev.konflux-ci.fbc.openshift.versions` label).
 - Runs `opm render` on the FBC fragment and on each `TARGET_INDEX:OCP_VERSION` image.
 - Compares the channel data of the FBC fragment against each version's released target index (index channels are filtered to packages present in the fragment for efficiency).
 - Checks if the FBC fragment will remove channels or channel entries previously added to any version's target index.
