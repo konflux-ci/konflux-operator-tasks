@@ -40,6 +40,13 @@
 
 ## 0.3
 
+### Fixed
+
+- For OCP 4.12 and 4.13 fragments, keep the task-image `opm` on `PATH` instead
+  of the binary extracted from the FBC base image. Those older binaries look up
+  Docker credentials by hostname only and can `401` when rendering a private
+  fragment that needs a different Quay account. Propagated from v0.4 fix.
+
 ### Removed
 
 - Removed deprecated 0.1 and 0.2 task versions, Tekton pipelines, and migration scripts.
