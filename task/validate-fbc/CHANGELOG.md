@@ -31,6 +31,10 @@
   (related-image mediaType manifests fetched via containers/image with
   registry auth; CLOUDDST-33358).
 
+### Fixed
+
+- Select the matching Quay credentials for each remote catalog render with the OCP 4.12 and 4.13 base-image `opm`.
+
 ## 0.3
 
 ### Removed

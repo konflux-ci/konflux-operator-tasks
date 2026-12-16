@@ -556,6 +556,25 @@ spec:
           fi
         fi
 
+        # The fragment can target several OCP releases. The base image supplies
+        # the opm binary, so its release determines how opm handles credentials.
+        base_ref=$(cat /shared/base_image)
+        # For a reference such as repo:v4.12@sha256:..., drop the digest first
+        # so the final colon separates the repository from the tag.
+        base_tag=${base_ref%@*}
+        base_tag=${base_tag##*:}
+        # Digest-only references and tags such as latest carry no OCP version.
+        # Read the version label from the base image inspected earlier.
+        if [[ ! "$base_tag" =~ ^v?[0-9]+[.][0-9]+ ]]; then
+          base_tag=$(jq -r '.Labels.version // empty' "$BASE_IMAGE_INSPECT")
+        fi
+        # OCP 4.12 and 4.13 opm look up credentials by hostname. Ask render_opm
+        # to select the matching Quay account for each pull because the fragment
+        # and the target index can require different accounts on the same host.
+        if [[ "$base_tag" =~ ^v?4[.]1[23]([.-]|$) ]]; then
+          export OPM_RENDER_AUTH_REGISTRY=quay.io
+        fi
+
         # Get the new related images that are being added so that we can check them for validity
         echo "Rendering target index and finding unreleased related images."
         status=0

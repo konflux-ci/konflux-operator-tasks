@@ -1,6 +1,6 @@
 # validate-fbc task
 
-Ensures file-based catalog (FBC) components are uniquely linted for proper construction as part of build pipeline. The manifest data of container images is checked using OpenShift Operator Framework's opm CLI tool. The opm binary is extracted from the container's base image, which must come from a trusted source.
+Ensures file-based catalog (FBC) components are uniquely linted for proper construction as part of build pipeline. The manifest data of container images is checked using OpenShift Operator Framework's opm CLI tool. The opm binary is extracted from the container's base image, which must come from a trusted source. For OCP 4.12 and 4.13 base images, Quay renders select credentials for each repository separately.
 
 ## Parameters
 |name|description|default value|required|
