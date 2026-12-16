@@ -31,6 +31,13 @@
   (related-image mediaType manifests fetched via containers/image with
   registry auth; CLOUDDST-33358).
 
+### Fixed
+
+- For OCP 4.12 and 4.13 fragments, keep the task-image `opm` on `PATH` instead
+  of the binary extracted from the FBC base image. Those older binaries look up
+  Docker credentials by hostname only and can `401` when rendering a private
+  fragment that needs a different Quay account.
+
 ## 0.3
 
 ### Removed

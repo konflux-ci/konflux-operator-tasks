@@ -373,10 +373,11 @@ spec:
 
         # Insert the binary location to the beginning of the path
         # so that the same binary version is used for all functions
-        mkdir -p /shared/bin/
-        mv "$OPM_BINARY" /shared/bin/opm
-        export PATH=/shared/bin:$PATH
-
+        if [[ "${OCP_VER_FROM_BASE}" != "v4.12" && "${OCP_VER_FROM_BASE}" != "v4.13" ]]; then
+          mkdir -p /shared/bin/
+          mv "$OPM_BINARY" /shared/bin/opm
+          export PATH=/shared/bin:$PATH
+        fi
         # We have 12 total checks (mediatype step adds +1 to successes on pass)
         check_num=12
         echo -n "${check_num}" > /shared/check-num
