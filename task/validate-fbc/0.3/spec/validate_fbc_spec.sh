@@ -24,4 +24,12 @@ Describe "validate-fbc result behavior"
         The output should not include 'check-related-images-mediatype'
         The status should be success
     End
+
+    It "gates the OPM binary swap behind v4.12 and v4.13 version check"
+        When call yq -r '.spec.steps[] | select(.name == "extract-and-validate") | .script' "${task_path}"
+        The output should include 'OCP_VER_FROM_BASE" != "v4.12"'
+        The output should include 'OCP_VER_FROM_BASE" != "v4.13"'
+        The output should include 'mv "$OPM_BINARY" /shared/bin/opm'
+        The status should be success
+    End
 End
