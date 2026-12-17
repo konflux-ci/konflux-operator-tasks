@@ -127,6 +127,8 @@ grep -rn "konflux-test:" stepactions/fips-operator-check-step-action task/*fips*
 
 This applies only to images shared with a step action. Unrelated tasks may pin other `konflux-test` versions.
 
+**Backward compatibility.** Because tasks consume step actions through a pinned commit SHA, changes to a step action's code, arguments, or image do not affect existing consumers until they update their `revision` param. When reviewing a step-action PR that adds or changes arguments, do not flag "transition window" or "backward compatibility" concerns — callers are pinned to the old revision and will not see the change until they explicitly update. Multi-PR rollouts where the step action changes first and consumers update later are safe by design.
+
 ## Workspace/OCI-TA variant consistency
 
 Some tasks exist as both a workspace variant (PVC-based) and an OCI-TA variant (trusted-artifact-based), e.g., `fbc-fips-check` and `fbc-fips-check-oci-ta`. When creating or modifying a task that has a variant counterpart:
