@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Set a 4 GiB Go memory target in `get-unique-related-images` to reduce memory pressure when OPM renders large catalogs such as OCP 4.16.
 - Bumped the `konflux-test` image to `v1.5.14` using the `latest` digest.
 - Updated the `fips-operator-check-step-action` revision to `c42cbaa` (`origin/main`).
 - Bumped the `konflux-test` image to `v1.5.13` using the `latest` digest.
