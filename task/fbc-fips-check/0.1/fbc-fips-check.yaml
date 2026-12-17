@@ -48,6 +48,9 @@ spec:
       env:
         - name: HOME
           value: /tmp
+        # Leave headroom under the step's 6Gi limit when OPM renders large catalogs.
+        - name: GOMEMLIMIT
+          value: 4GiB
         - name: IMAGE_URL
           value: $(params.image-url)
         - name: IMAGE_DIGEST
