@@ -11,7 +11,7 @@ spec:
   description: >-
     Ensures file-based catalog (FBC) components do not remove versions of operators already added to a released catalog.
     Supports single OCP version fragments and binaryless fragments that target multiple OCP versions
-    via the `com.redhat.fbc.openshift.version` label. Pruning is allowed only in channels that contain
+    via the `dev.konflux-ci.fbc.openshift.versions` label. Pruning is allowed only in channels that contain
     `dev-preview`, `pre-ga`, or `candidate` in their names.
   params:
     - name: IMAGE_URL
@@ -157,7 +157,7 @@ spec:
           ocp_versions=("${ocp_versions_raw}")
         fi
 
-        # LABEL com.redhat.fbc.openshift.version and validate_ocp_version accept both "4.x" and "v4.x".
+        # LABEL dev.konflux-ci.fbc.openshift.versions and validate_ocp_version accept both "4.x" and "v4.x".
         # We enforce the "v" prefix here because target index images (e.g., registry.redhat.io) only
         # publish v-prefixed tags (e.g., :v4.18).
         mapfile -t ocp_versions < <(
