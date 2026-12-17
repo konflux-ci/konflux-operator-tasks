@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- Added `push-partial-fips-report` step to attach a partial `fips-report.json` as an OCI referrer to the FBC fragment image after the FIPS scan completes (CLOUDDST-33306). Each matrix instance produces its own partial report covering only the images in its bucket; consumers must merge all partial reports to get the complete scan results.
+
 ### Fixed
 
-- Bumped the `konflux-test` image to `v1.5.13` using the `latest` digest.
+- Updated the `fips-operator-check-step-action` revision to `c42cbaa` (`origin/main`).
+- Bumped the `konflux-test` image to `v1.5.14` using the `latest` digest.
 - Updated the `fips-operator-check-step-action` revision to `f2ef54f` (`origin/main`).
 - Bumped the `konflux-test` image to `v1.5.11` using the `latest` digest.
 - Updated the `fips-operator-check-step-action` revision to `1bbd699` (`origin/main`).

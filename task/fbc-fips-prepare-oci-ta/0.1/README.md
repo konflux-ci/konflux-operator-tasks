@@ -26,6 +26,8 @@ In order to resolve unreleased image pullspecs, this task expects an ImageDigest
 |BUCKET_INDICES|Array of bucket indices for matrix expansion|
 |TOTAL_IMAGES|Total number of unique images|
 
+The buckets artifact (referenced by `BUCKETS_ARTIFACT`) also contains a `bundle_image_map.json` file. This file maps each OLM bundle name (e.g. `rhods-operator.3.7.0-ea.1`) to the list of related image pullspecs it contributes. It is consumed by `fbc-fips-check-matrix-based-oci-ta` to produce correctly-keyed FIPS reports where the `bundle` field uses the OLM name.
+
 
 ## Additional info
 
