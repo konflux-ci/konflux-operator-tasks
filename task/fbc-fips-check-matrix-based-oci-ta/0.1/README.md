@@ -53,6 +53,8 @@ Example pipeline snippet:
 |BUCKETS_ARTIFACT|OCI reference to buckets artifact from fbc-fips-prepare-oci-ta||true|
 |BUCKET_INDEX|Which bucket to process (0, 1, 2, ...)||true|
 |MAX_PARALLEL|Maximum number of images to process in parallel within this bucket|2|false|
+|image-digest|Digest of the FBC image (sha256:...) used together with image-url to form the subject reference for oras attach. Leave empty to skip the report upload.|""|false|
+|image-url|URL of the FBC image to attach the per-bucket FIPS report to as an OCI referrer. Leave empty to skip the report upload.|""|false|
 
 ## Results
 |name|description|
@@ -60,10 +62,17 @@ Example pipeline snippet:
 |IMAGES_PROCESSED|Images processed in the task|
 |TEST_OUTPUT|Tekton task test output|
 
+## Outputs
+
+`/tekton/home/fips-report.json` — A partial FIPS scan report for the images in a single bucket. Contains a UTC timestamp, summary counters, and a per-image array with the result and findings for each scanned image in that bucket. See the [fips-operator-check-step-action README](../../../stepactions/fips-operator-check-step-action/0.1/README.md) for the full JSON schema. Each matrix instance produces its own partial report, which is attached to the FBC fragment image as a separate OCI referrer. Consumers that need the complete scan results must retrieve and merge all partial reports (one per bucket) from the OCI referrers of the FBC fragment image.
+
 ## Additional info
 ### Parallel Processing
 The MAX_PARALLEL parameter controls how many related images are scanned concurrently within each bucket.
 The default value is "2", which is lower than the standalone task since multiple buckets run in parallel.
+
+### FIPS Report
+After the FIPS scan completes, the `push-partial-fips-report` step attaches `fips-report.json` as an OCI referrer to the FBC fragment image. This allows downstream tools to retrieve the FIPS scan results directly from the registry.
 
 ### Error Propagation
 If the prepare task encounters an error (e.g., cannot render FBC fragment), the error is propagated through the bucket artifact and reported in the TEST_OUTPUT result of this task.

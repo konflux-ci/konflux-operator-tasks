@@ -27,6 +27,18 @@ spec:
       description: Maximum number of images to process in parallel within this bucket
       type: string
       default: "2"
+    - name: image-digest
+      description: >-
+        Digest of the FBC image (sha256:...) used together with image-url to form
+        the subject reference for oras attach. Leave empty to skip the report upload.
+      type: string
+      default: ""
+    - name: image-url
+      description: >-
+        URL of the FBC image to attach the per-bucket FIPS report to as an OCI referrer.
+        Leave empty to skip the report upload.
+      type: string
+      default: ""
   results:
     - name: IMAGES_PROCESSED
       description: Images processed in the task
@@ -53,7 +65,7 @@ spec:
         - $(params.BUCKETS_ARTIFACT)=/var/workdir/buckets
 
     - name: prepare-bucket-images
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       computeResources:
         limits:
           memory: 64Mi
@@ -83,7 +95,7 @@ spec:
         mkdir -p /tekton/home
 
         # Copy metadata files (including test_output.txt for error propagation)
-        for file in target_ocp_version.txt related-images-map.txt images_processed.txt test_output.txt; do
+        for file in target_ocp_version.txt related-images-map.txt images_processed.txt test_output.txt bundle_image_map.json; do
           if [ -f "/var/workdir/buckets/${file}" ]; then
             cp "/var/workdir/buckets/${file}" /tekton/home/
           fi
@@ -104,7 +116,7 @@ spec:
           printf '%s ' "${bucket_images[@]}" > /tekton/home/unique_related_images.txt
           echo "Ready to process ${num_images} images"
         else
-          echo "No images in this bucket"
+          echo "No images in bucket ${BUCKET_INDEX}, skipping"
         fi
 
     - name: fips-operator-check-step-action
@@ -122,13 +134,13 @@ spec:
           - name: url
             value: https://github.com/konflux-ci/konflux-operator-tasks
           - name: revision
-            value: f2ef54f13a9675320bbbd4308d97b66e168fd67e
+            value: c42cbaa020cec4e4b07975772bc4191b71e5ce4c
           - name: pathInRepo
             value: stepactions/fips-operator-check-step-action/0.1/fips-operator-check-step-action.yaml
         resolver: git
 
     - name: output-results
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       computeResources:
         limits:
           memory: 64Mi
@@ -169,3 +181,56 @@ spec:
           # Stepaction didn't produce output (no images to check) - skip without output
           echo "No images to check in this bucket, skipping"
         fi
+
+    - name: push-partial-fips-report
+      image: quay.io/konflux-ci/oras:latest@sha256:1cc659b4d30536ec98300ac551739ef36dee345a7dcfe06129fd78abdc3688ac
+      computeResources:
+        limits:
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          memory: 128Mi
+      env:
+        - name: IMAGE_URL
+          value: $(params.image-url)
+        - name: IMAGE_DIGEST
+          value: $(params.image-digest)
+        - name: BUCKET_INDEX
+          value: $(params.BUCKET_INDEX)
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+
+        FIPS_REPORT="/tekton/home/fips-report.json"
+        MEDIA_TYPE="application/vnd.redhat.fips-report+json"
+
+        if [ -z "${IMAGE_URL}" ] || [ -z "${IMAGE_DIGEST}" ]; then
+          echo "No image-url or image-digest provided. Skipping FIPS report upload."
+          exit 0
+        fi
+
+        if [ ! -f "${FIPS_REPORT}" ]; then
+          echo "No FIPS report for bucket ${BUCKET_INDEX} (empty bucket). Skipping."
+          exit 0
+        fi
+
+        image_ref="${IMAGE_URL}@${IMAGE_DIGEST}"
+        echo "Attaching per-bucket FIPS report (bucket ${BUCKET_INDEX}) to ${image_ref}"
+
+        select-oci-auth "${IMAGE_URL}" > "${HOME}/auth.json" || {
+          echo "Warning: Failed to obtain registry credentials for ${IMAGE_URL}. Skipping FIPS report upload."
+          exit 0
+        }
+
+        cd "${FIPS_REPORT%/*}"
+        if ! retry oras attach \
+          --no-tty \
+          --registry-config "${HOME}/auth.json" \
+          --artifact-type "${MEDIA_TYPE}" \
+          "${image_ref}" \
+          "${FIPS_REPORT##*/}:${MEDIA_TYPE}"; then
+          echo "Warning: Failed to attach FIPS report to ${image_ref}. The scan result is unaffected."
+          exit 0
+        fi
+
+        echo "FIPS report for bucket ${BUCKET_INDEX} successfully attached to ${image_ref}"

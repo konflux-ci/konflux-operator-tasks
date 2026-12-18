@@ -69,7 +69,7 @@ spec:
         - $(params.SOURCE_ARTIFACT)=/var/workdir/source
 
     - name: get-unique-related-images
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       env:
         - name: HOME
           value: /tmp
@@ -180,6 +180,8 @@ spec:
         fi
 
         declare -A seen_related_images
+        declare -A seen_bundle_images
+        declare -A bundle_image_map
         while read -r _ arch_sha; do
           digests_processed+=("\"$arch_sha\"")
 
@@ -255,9 +257,16 @@ spec:
               echo "OpenShift Kubernetes Engine, OpenShift Platform Plus or OpenShift Container Platform are present in operators.openshift.io/valid-subscription. Running the FIPS static check..."
             fi
 
+            bundle_name=$(echo "${bundle_out}" | jq -r 'select(.schema == "olm.bundle") | .name' | head -1)
+            echo "Bundle name: ${bundle_name}"
+
             manifest_related_images=$(extract_related_images_from_bundle "$bundle")
             if [ -n "$manifest_related_images" ]; then
               for img in $manifest_related_images; do
+                if [ -z "${seen_bundle_images["${bundle_name}:${img}"]:-}" ]; then
+                  bundle_image_map["${bundle_name}"]+="${img} "
+                  seen_bundle_images["${bundle_name}:${img}"]=1
+                fi
                 if [ -z "${seen_related_images["$img"]:-}" ]; then
                   unique_related_images+=("$img")
                   seen_related_images["$img"]=1
@@ -268,6 +277,18 @@ spec:
 
           done
         done < <(echo "$image_manifests" | jq -r 'to_entries[] | "\(.key) \(.value)"')
+
+        bundle_map_json="{}"
+        for bundle_name in "${!bundle_image_map[@]}"; do
+          read -ra imgs <<< "${bundle_image_map[$bundle_name]}"
+          images_json=$(printf '%s\n' "${imgs[@]}" | jq -R . | jq -s .)
+          bundle_map_json=$(echo "${bundle_map_json}" | jq \
+            --arg b "${bundle_name}" \
+            --argjson imgs "${images_json}" \
+            '. + {($b): $imgs}')
+        done
+        echo "${bundle_map_json}" > /tekton/home/bundle_image_map.json
+        echo "Bundle image map written to /tekton/home/bundle_image_map.json"
 
         if [ ${#unique_related_images[@]} -gt 0 ]; then
           echo "Unique related images: ${unique_related_images[*]}"
@@ -306,7 +327,7 @@ spec:
           name: tmp
 
     - name: split-into-buckets
-      image: quay.io/konflux-ci/konflux-test:v1.5.13@sha256:6084d99a034b3344e1a748a953b1af06ac470515db85846e82d57699e9cbf942
+      image: quay.io/konflux-ci/konflux-test:v1.5.14@sha256:1acef23484d59fcbfc5efd943c696fdf19cbc6232e534a12d63edfe37016fd89
       env:
         - name: NUM_BUCKETS
           value: $(params.NUM_BUCKETS)
@@ -326,7 +347,7 @@ spec:
         # Uses global variable: actual_buckets
         finalize() {
           # Copy metadata files for check task (including test_output.txt for error propagation)
-          for file in target_ocp_version.txt related-images-map.txt images_processed.txt test_output.txt; do
+          for file in target_ocp_version.txt related-images-map.txt images_processed.txt test_output.txt bundle_image_map.json; do
             if [ -f "/tekton/home/${file}" ]; then
               cp "/tekton/home/${file}" /var/workdir/buckets/
             fi
@@ -405,7 +426,7 @@ spec:
 
           # Try original image first
           if size=$(skopeo inspect "docker://${img}" 2>/dev/null | jq '[.LayersData[]?.Size // 0] | add // 0' 2>/dev/null); then
-            if [ "$size" -gt 0 ]; then
+            if [ "${size:-0}" -gt 0 ]; then
               echo "${img}|${size}"
               return 0
             fi
@@ -424,7 +445,7 @@ spec:
                 echo "  Attempting mirror: ${replaced_image}" >&2
 
                 if size=$(skopeo inspect "docker://${replaced_image}" 2>/dev/null | jq '[.LayersData[]?.Size // 0] | add // 0' 2>/dev/null); then
-                  if [ "$size" -gt 0 ]; then
+                  if [ "${size:-0}" -gt 0 ]; then
                     echo "  ✓ Mirror succeeded, size: $((size / 1024 / 1024)) MB" >&2
                     # Return original image reference with mirror's size
                     echo "${img}|${size}"
