@@ -10,6 +10,8 @@ Work is tracked in Jira, not GitHub Issues. PR titles follow the format `type(JI
 
 PRs created by the fullsend pipeline use GitHub issue references instead (e.g., `docs(#400): description`). A GitHub issue reference in the PR title also constitutes valid work authorization — do not flag these PRs for missing Jira IDs.
 
+External contributor PRs may not reference a Jira ticket or GitHub issue. Do not flag these PRs for missing work authorization — the contribution itself, reviewed and approved by maintainers, constitutes sufficient authorization.
+
 ## Testing
 
 Every change to a task **must** include or update tests. Two testing layers exist:
