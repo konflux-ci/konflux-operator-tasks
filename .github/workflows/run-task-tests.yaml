@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   run-task-tests:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout this Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,7 +86,7 @@ jobs:
         with:
           repository: 'konflux-ci/konflux-ci'
           path: konflux-ci
-          ref: 61867a2b569ea2ccc0e21e8f6369944ddf84e699
+          ref: 53b89486a7ac33c41deb1cfca82a25fc3897ac33
 
       - name: Create k8s Kind Cluster
         if: steps.changed-task-dirs.outputs.any_changed == 'true'
