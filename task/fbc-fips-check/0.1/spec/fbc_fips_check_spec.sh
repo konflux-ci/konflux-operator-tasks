@@ -216,6 +216,18 @@ setup_test() {
     rm -f "${tekton_home}"/*.txt "${tekton_home}/bundle_image_map.json" "${results_dir}"/*
 }
 
+Describe "step get-unique-related-images"
+    catalog_render_memory_target() {
+        yq -r '.spec.steps[] | select(.name == "get-unique-related-images") | .env[] | select(.name == "GOMEMLIMIT") | .value' "${task_path}"
+    }
+
+    It "sets a 4 GiB Go memory target for catalog rendering"
+        When call catalog_render_memory_target
+        The output should equal "4GiB"
+        The status should be success
+    End
+End
+
 Describe "FIPS exemption logic for FBC bundles"
     export IMAGE_URL=registry.io/test-operator/fbc-fragment:tag
     export IMAGE_DIGEST=sha256:abc123
