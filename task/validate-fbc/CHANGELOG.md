@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5
+
+### Added
+
+- `validate-fbc` 0.5 runs `operator-foundry fbc validate` on the fragment image.
+  OpenShift versions come from `dev.konflux-ci.fbc.openshift.versions`, then
+  `com.redhat.fbc.openshift.version`, then the parent image tag. The parent
+  allowlist is skipped only for a label list whose versions are all 4.15 or
+  newer. `TEST_OUTPUT` is preserved. Catalog digest and the related-image
+  mediaType check stay on 0.4 until those checks are produced by the Go command.
+
 ## 0.4
 
 ### Added
