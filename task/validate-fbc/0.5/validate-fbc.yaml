@@ -1,0 +1,103 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  labels:
+    app.kubernetes.io/version: "0.5"
+  annotations:
+    tekton.dev/pipelines.minVersion: "0.12.1"
+    tekton.dev/tags: "konflux"
+  name: validate-fbc
+spec:
+  description: >-
+    Validates a file-based catalog (FBC) fragment with operator-foundry.
+    OpenShift versions come from the fragment label
+    dev.konflux-ci.fbc.openshift.versions, or from
+    com.redhat.fbc.openshift.version when that is the label on the image.
+    A fragment with neither label uses the parent image tag.
+    opm comes from the task image. The parent-image allowlist is skipped
+    only when the versions came from a label and every version is 4.15 or newer.
+  params:
+    - name: IMAGE_URL
+      description: Fully qualified image name of the FBC fragment.
+      type: string
+    - name: IMAGE_DIGEST
+      description: Image digest of the FBC fragment.
+      type: string
+  results:
+    - name: TEST_OUTPUT
+      description: Tekton task test output.
+  volumes:
+    - name: shared
+      emptyDir: {}
+    - name: tmp
+      emptyDir: {}
+  stepTemplate:
+    env:
+      - name: IMAGE_URL
+        value: $(params.IMAGE_URL)
+      - name: IMAGE_DIGEST
+        value: $(params.IMAGE_DIGEST)
+    volumeMounts:
+      - mountPath: /shared
+        name: shared
+      - mountPath: /tmp
+        name: tmp
+  steps:
+    - name: validate-fbc
+      image: quay.io/konflux-ci/operator-foundry:0.1@sha256:e5d85c5650bf2c9a016340752bbb3bda87949a59a18b98aa66edf0a268e67597
+      computeResources:
+        limits:
+          memory: 1Gi
+        requests:
+          memory: 1Gi
+          cpu: 100m
+      # Non-root: HOME under the writable /tmp volume lets Tekton cred-init
+      # copy service-account pull secrets without runAsUser: 0.
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+      env:
+        - name: HOME
+          value: /tmp/validate-home
+        - name: DOCKER_CONFIG
+          value: /tmp/validate-home/.docker
+      script: |
+        #!/usr/bin/env bash
+        # shellcheck disable=SC2317  # handle_error is invoked via trap EXIT
+        set -euo pipefail
+
+        # Intentional paths exit 0 after writing TEST_OUTPUT. This trap only
+        # covers unexpected set -e failures so Konflux still gets structured JSON.
+        handle_error() {
+          local exit_code=$?
+          local out
+          out="$(results.TEST_OUTPUT.path)"
+          [[ "${exit_code}" -eq 0 || -s "${out}" ]] && return 0
+          echo "Step validate-fbc failed unexpectedly (exit ${exit_code})." >&2
+          local note="Step validate-fbc failed: Unexpected error (exit ${exit_code}). Check Tekton task log."
+          operator-foundry make-result-json --result ERROR --failures 1 --note "${note}" \
+            | tee "${out}" >/dev/null || true
+        }
+        trap handle_error EXIT
+
+        mkdir -p /shared/output
+        if operator-foundry fbc validate \
+          --image-url "${IMAGE_URL}" \
+          --image-digest "${IMAGE_DIGEST}" \
+          --output-dir /shared/output \
+          --result-file "$(results.TEST_OUTPUT.path)"; then
+          if [[ ! -s "$(results.TEST_OUTPUT.path)" ]]; then
+            note="Task validate-fbc completed."
+            operator-foundry make-result-json --result SUCCESS --successes 1 --note "${note}" \
+              | tee "$(results.TEST_OUTPUT.path)" >/dev/null
+          fi
+          exit 0
+        fi
+
+        note="Task validate-fbc failed. For details, check the task log."
+        operator-foundry make-result-json --result ERROR --failures 1 --note "${note}" \
+          | tee "$(results.TEST_OUTPUT.path)" >/dev/null
+        exit 0
