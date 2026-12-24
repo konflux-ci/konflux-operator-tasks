@@ -33,7 +33,8 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/task/.+\\.yaml$/"
+        "/task/.+\\.yaml$/",
+        "/stepactions/.+\\.yaml$/"
       ],
       "matchStrings": [
         "image:\\s+(?<depName>[a-zA-Z0-9.\\-_/]+):(?<currentValue>[a-zA-Z0-9.\\-_]+)@(?<currentDigest>sha256:[a-f0-9]+)"
