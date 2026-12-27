@@ -72,11 +72,18 @@ def find_exceptions(root: Path) -> Path | None:
     return None
 
 
+def parse_yaml(path: Path, display_path: Path) -> Any:
+    try:
+        return yaml.safe_load(path.read_text())
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{display_path}: invalid YAML: {exc}") from exc
+
+
 def load_exceptions(path: Path | None) -> dict[str, dict[str, set[str]]]:
     if path is None:
         return {}
 
-    data = yaml.safe_load(path.read_text())
+    data = parse_yaml(path, path)
     if data is None:
         return {}
     if not isinstance(data, dict) or not isinstance(data.get("exceptions"), list):
@@ -169,7 +176,7 @@ def check_resources(
 
 
 def check_task_file(path: Path, rel: Path) -> tuple[list[Finding], set[tuple[str, str]]]:
-    data = yaml.safe_load(path.read_text())
+    data = parse_yaml(path, rel)
     if not isinstance(data, dict):
         raise ValueError(f"{rel}: expected a mapping at document root")
 
@@ -243,8 +250,13 @@ def emit(findings: list[Finding]) -> int:
 
 def main() -> int:
     root = catalog_root()
-    exceptions = load_exceptions(find_exceptions(root))
-    return emit(collect_findings(root, exceptions))
+    try:
+        exceptions = load_exceptions(find_exceptions(root))
+        findings = collect_findings(root, exceptions)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    return emit(findings)
 
 
 if __name__ == "__main__":
